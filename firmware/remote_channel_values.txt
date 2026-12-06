@@ -1,0 +1,75 @@
+const int ppmPin = 2;      // Use digital pin 2 for PPM input
+const int numChannels = 8;  // number of PPM channels
+volatile unsigned int channels[numChannels]; // store channel values
+volatile int channelIndex = 0;
+volatile unsigned long lastTime = 0;
+
+
+int c1,c2,c3,c4;
+
+
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(ppmPin, INPUT);
+  attachInterrupt(digitalPinToInterrupt(ppmPin), ppmISR, CHANGE); // interrupt on change
+}
+
+void loop() {
+  // Print channels every 20ms (one PPM frame)
+  static unsigned long lastPrint = 0;
+  if (millis() - lastPrint > 20) {
+    lastPrint = millis();
+    Serial.print("Channels: ");
+
+    c1 = channels[1];
+    c2 = channels[3];
+    c3 = channels[5];// Speed
+    c4 = channels[7];
+
+    Serial.print(c1);
+    Serial.print("\t");
+
+        Serial.print(c2);
+    Serial.print("\t");
+
+        Serial.print(c3);
+    Serial.print("\t");
+
+        Serial.print(c4);
+    Serial.print("\t");
+
+    // for (int i = 1; i < numChannels; i=i+2) {
+    //   Serial.print(channels[i]);
+    //   Serial.print("\t");
+    // }
+    Serial.println();
+  }
+
+
+
+
+
+
+
+}
+
+
+
+
+// Interrupt service routine
+void ppmISR() {
+  unsigned long time = micros();
+  unsigned long pulseWidth = time - lastTime;
+  lastTime = time;
+
+  if (pulseWidth > 3000) { // sync pulse
+    channelIndex = 0;
+  } else {
+    if (channelIndex < numChannels) {
+      channels[channelIndex] = pulseWidth; // store channel value
+      channelIndex++;
+    }
+  }
+}
+
